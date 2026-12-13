@@ -1,4 +1,4 @@
-# NBA CHEMISTRY STATISTICS
+# NBA SYNERGY STATISTICS
 This is a web app that helps visualize a team duo's chemistry for all 30 NBA teams throughout the 2025-26 season.
 
 ## Technology Stack
