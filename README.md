@@ -4,6 +4,8 @@ Explore NBA player pairs by shared minutes and net rating. The React and TypeScr
 
 [Local setup, migrations, refresh recovery and benchmark results](docs/refresh.md)
 
+[Public demo deployment guide](docs/deployment.md)
+
 ## League overview
 
 The home page spotlights the five highest net ratings among pairs with at least 500 shared minutes. Select a row to change the featured players, open the team network or compare the duo. Season totals count each player once across teams. The team explorer supports name search, exact abbreviation lookup and East/West filters. Copy its URL to share a filtered view.
