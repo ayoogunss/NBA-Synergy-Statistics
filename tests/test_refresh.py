@@ -132,6 +132,7 @@ def test_missing_team(client):
 def test_coverage_includes_unloaded_teams(client):
     report = client.get("/teams/coverage").json()
     assert report["teams_with_pairs"] == 1
+    assert report["player_count"] == 3
     assert report["pair_count"] == 2
     assert report["teams"][0]["oldest_fetch"]
     assert report["teams"][1]["pair_count"] == 0
@@ -270,3 +271,10 @@ def test_percentile_excludes_below_cutoff_and_other_seasons(client, db):
     assert load(db, [ROW], season="2024-25") == 0
     pair = client.get("/teams/2/lineups/comparison").json()[0]
     assert pair["percentiles"]["net_rating"] == {"value": None, "sample_size": 2}
+
+
+def test_dashboard_counts_distinct_players_across_teams(client, db):
+    assert refresh(db.get_bind(), [2], fetch=lambda *_: [ROW], sleep=lambda _: None) == 0
+    report = client.get("/teams/coverage").raise_for_status().json()
+    assert (report["teams_with_pairs"], report["player_count"], report["pair_count"]) == (2, 3, 3)
+    assert client.get("/teams/coverage?season=2024-25").json()["player_count"] == 0

@@ -1,3 +1,4 @@
+import { Shell } from './components/Shell';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Compare } from './pages/Compare';
 import { Leaderboard } from './pages/Leaderboard';
@@ -9,6 +10,7 @@ const TeamDetail = lazy(() => import('./pages/TeamDetail').then(module => ({ def
 function App() {
   return (
     <BrowserRouter>
+      <Shell />
       <Routes>
         <Route path="/" element={<TeamsList />} />
         <Route path="/compare" element={<Compare />} />

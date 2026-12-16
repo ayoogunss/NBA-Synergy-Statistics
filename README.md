@@ -4,6 +4,12 @@ Explore NBA player pairs by shared minutes and net rating. The React and TypeScr
 
 [Local setup, migrations, refresh recovery and benchmark results](docs/refresh.md)
 
+## League overview
+
+The home page spotlights the five highest net ratings among pairs with at least 500 shared minutes. Select a row to change the featured players, open the team network or compare the duo. Season totals count each player once across teams. The team explorer supports name search, exact abbreviation lookup and East/West filters. Copy its URL to share a filtered view.
+
+Team accents are display colors. Conference groupings follow the [NBA team directory](https://www.nba.com/teams). The frontend bundles Inter and Barlow Condensed through Fontsource.
+
 ## League leaderboard
 
 Open `/leaderboard` to rank pairs across all teams. The default view shows the 25 highest net ratings among pairs with at least 500 shared minutes. Change the order to explore the other end of the ranking. The team count covers the displayed rows only. Select a player pair or team abbreviation to visit that team’s dashboard.

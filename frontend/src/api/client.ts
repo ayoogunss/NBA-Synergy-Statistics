@@ -81,7 +81,13 @@ export async function fetchTeamLineups(
   return res.json();
 }
 
-export async function fetchCoverage(): Promise<{ season: string; teams_with_pairs: number; pair_count: number }> {
+export async function fetchCoverage(): Promise<{
+  season: string;
+  teams_with_pairs: number;
+  player_count: number;
+  pair_count: number;
+  teams: { abbreviation: string; pair_count: number }[];
+}> {
   const res = await fetch(`${API_BASE}/teams/coverage`);
   if (!res.ok) throw new Error('Failed to fetch coverage');
   return res.json();

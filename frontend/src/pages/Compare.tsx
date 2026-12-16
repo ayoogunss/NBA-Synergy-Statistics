@@ -171,7 +171,6 @@ export function Compare() {
     setParams({ a: a.selection, b: b.selection, minutes: String(minimum) }, { replace: true, preventScrollReset: true });
   }, [a.pair, a.selection, b.pair, b.selection, minimum, params, setParams]);
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   function change(side: Side, key: string) {
     const next = new URLSearchParams({ minutes: String(minimum), a: a.pair ? a.selection : left, b: b.pair ? b.selection : right });
@@ -181,13 +180,7 @@ export function Compare() {
 
   return (
     <>
-      <header className="border-b border-zinc-800">
-        <nav className="mx-auto flex max-w-5xl justify-between px-4 py-5 text-sm text-sky-300 sm:px-8">
-          <Link to="/" className="hover:underline">← Teams</Link>
-          <Link to="/leaderboard" className="hover:underline">Leaderboard →</Link>
-        </nav>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+      <main className="wrap page">
         <p className="text-xs uppercase tracking-wider text-zinc-400">2025–26 regular season</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Compare duos</h1>
         <p className="mt-1 text-sm text-zinc-400">Pick two partnerships from any team. Choosing a player selects their most-used partner first.</p>
