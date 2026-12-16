@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { fetchTeams, type Team } from '../api/client';
+import { fetchCoverage, fetchTeams, type Team } from '../api/client';
 
 export function TeamsList() {
   const { data, isLoading, error } = useQuery<Team[]>({
@@ -8,11 +8,15 @@ export function TeamsList() {
     queryFn: fetchTeams,
   });
 
+  const { data: coverage } = useQuery({ queryKey: ['coverage'], queryFn: fetchCoverage });
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-zinc-800">
-        <div className="max-w-5xl mx-auto px-8 py-5">
-          <h1 className="text-base font-medium tracking-tight">NBA Chemistry</h1>
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-base font-medium tracking-tight">NBA Synergy Stats</h1>
+          <Link to="/compare" className="ml-auto text-sm text-sky-300 hover:underline">Compare</Link>
+          <Link to="/leaderboard" className="text-sm text-sky-300 hover:underline">Leaderboard →</Link>
         </div>
       </header>
 
@@ -20,7 +24,9 @@ export function TeamsList() {
         <div className="mb-8">
           <h2 className="text-2xl font-medium tracking-tight">Teams</h2>
           <p className="text-sm text-zinc-400 mt-1">
-            Pick a team to see its 2-man lineup chemistry.
+            {coverage && data ?
+              `${coverage.season} regular season · ${coverage.teams_with_pairs}/${data.length} teams with data · ${coverage.pair_count.toLocaleString()} pairs` :
+              'Pick a team to explore player pairs.'}
           </p>
         </div>
 
@@ -33,7 +39,7 @@ export function TeamsList() {
               <Link
                 key={team.id}
                 to={`/teams/${team.id}`}
-                className={`flex items-center justify-between px-5 py-4 hover:bg-zinc-900 transition-colors ${
+                className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-zinc-900 transition-colors ${
                   i !== data.length - 1 ? 'border-b border-zinc-800' : ''
                 }`}
               >

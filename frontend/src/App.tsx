@@ -1,13 +1,19 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Compare } from './pages/Compare';
+import { Leaderboard } from './pages/Leaderboard';
 import { TeamsList } from './pages/TeamsList';
-import { TeamDetail } from './pages/TeamDetail';
+import { lazy, Suspense } from 'react';
+
+const TeamDetail = lazy(() => import('./pages/TeamDetail').then(module => ({ default: module.TeamDetail })));
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<TeamsList />} />
-        <Route path="/teams/:teamId" element={<TeamDetail />} />
+        <Route path="/compare" element={<Compare />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/teams/:teamId" element={<Suspense fallback={<p>Loading team…</p>}><TeamDetail /></Suspense>} />
       </Routes>
     </BrowserRouter>
   );

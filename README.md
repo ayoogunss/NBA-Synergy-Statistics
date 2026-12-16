@@ -1,25 +1,37 @@
-# NBA SYNERGY STATISTICS
-This is a web app that helps visualize a team duo's chemistry for all 30 NBA teams throughout the 2025-26 season.
+# NBA Synergy Statistics
 
-## Technology Stack
-- **THE BACKEND**: Python, FastAPI, PostgreSQL (on Supabase)
-- **THE FRONTEND**: React, TypeScript, Vite, and Tailwind CSS
-- **VISUAL EFFECTS**: Recharts (Bar Graphs), react-force-graph-2d
-- **DATA SOURCE**: NBA Statistics API (using *nba_api*)
+Explore NBA player pairs by shared minutes and net rating. The React and TypeScript frontend displays a team network and a ranked bar chart. FastAPI serves PostgreSQL data imported from NBA Stats through nba_api.
 
-## App Features
-- Chemistry Network graph established for each team, where great chemistry between a duo create clusters and rotation outliers (players possibly benched frequently) hover near the edges
-- A Bar Graph that ranks a team's top duo based on their net rating (including a 500+ minute filter)
-- A schema (including teams, players, lineups) that essentially supports league-wide queries
-- Large data pipeline that includes retry logic while holding 4500 lineup records througout the 30 NBA teams
+[Local setup, migrations, refresh recovery and benchmark results](docs/refresh.md)
 
-## The Architecture 
-- *app/* — essentially the backend holding REST endpoints for teams, players, and the league leaderboard
-- *frontend/* — React and TypeScript application taking in information from the API 
-- *fetch_lineups.py* | *fetch_all_teams.py* — Taking in information from data pipeline
+## League leaderboard
 
-## Project Status 
-Still in development. Current aspects have been completed
-- Data foundation
-- The frontend holding visuals for chemistry bar and network graphs
-- API Data pulling
+Open `/leaderboard` to rank pairs across all teams. The default view shows the 25 highest net ratings among pairs with at least 500 shared minutes. Change the order to explore the other end of the ranking. The team count covers the displayed rows only. Select a player pair or team abbreviation to visit that team’s dashboard.
+
+## Compare duos
+
+Open `/compare` or choose **Compare** beside a leaderboard pair. Select a team and two players on each side. Partner choices include every recorded pairing for that team in 2025–26, ordered by shared minutes. Once loaded, the URL stores both team IDs and all four player selections.
+
+The table compares each duo’s full regular-season numbers across all opponents. A lower defensive rating is better. Games and shared minutes describe sample size. The warning below 200 shared minutes is a display heuristic and does not measure statistical significance.
+
+## League percentiles
+
+The leaderboard and comparison page use the same season and shared-minute cutoff, initially 500 minutes. Changing the cutoff changes the reference group. Team selection, sort order and display limits do not change it. A comparison can still show raw ratings for a pair below the cutoff.
+
+For each rating, the API counts qualifying pairs with a recorded value. Each team-pair counts once, regardless of minutes beyond the cutoff. The inclusive percentile equals 100 times the number of qualifying pairs matched or outperformed, divided by that metric’s qualifying count. Net and offensive ratings count values at or below the duo’s value. Defensive rating counts values at or above it. A tied group receives the same percentile, including the duo itself. For example, matching or outperforming 90 of 100 pairs gives P90.
+
+PostgreSQL computes these counts using window functions before the API narrows results to a team or applies a leaderboard limit. The API returns no percentile for missing values, ineligible pairs or fewer than two qualifying pairs. Percentiles describe observed performance and do not adjust for teammates, opponents or uncertainty.
+
+## Reading the charts
+
+- By default, the network shows up to 100 pairs with at least 200 shared minutes, ordered by minutes. Line thickness reflects time together. Node size sums visible pair minutes, which can overlap. Graph position comes from the layout simulation.
+- The chart defaults to 15 pairs with at least 500 shared minutes. Rank by net rating, offensive rating, defensive rating or shared minutes. Defensive rating defaults to lowest first because it measures points allowed per 100 possessions.
+- Adjust minimum minutes and maximum pairs independently for each view. Copy the URL to share the filters. Each reset applies only to its section. Ratings over very few minutes can be volatile.
+- Select a network player to see their highest and lowest net ratings among visible pairs. Hover over a bar to see both players and the selected metric.
+- Net rating describes team scoring margin per 100 possessions while both players are on the court. Teammates, opponents and rotations can all influence it. The metric alone cannot establish that the pair causes better performance.
+
+## Engineering
+
+The importer validates team snapshots, normalizes player IDs, records per-team outcomes and commits each successful team atomically. FastAPI exposes team, player, leaderboard and coverage routes. The GitHub Actions workflow runs migrations, PostgreSQL integration tests, frontend lint and the production build.
+
+[Supabase query plans, latency measurements and benchmark commands](docs/performance.md)

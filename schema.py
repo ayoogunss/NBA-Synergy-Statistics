@@ -1,12 +1,5 @@
-"""
-Database schema for the NBA chemistry tracker.
-Run this file once to create all tables.
-"""
-
-import os
-from dotenv import load_dotenv
+"""SQLAlchemy models. Use alembic upgrade head to initialize PostgreSQL."""
 from sqlalchemy import (
-    create_engine,
     Column,
     Integer,
     SmallInteger,
@@ -20,8 +13,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql import func
-
-load_dotenv()
 
 Base = declarative_base()
 
@@ -61,6 +52,7 @@ class Lineup(Base):
 
     fetched_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    members = relationship("Player", secondary="lineup_players", viewonly=True, order_by="Player.id")
     players = relationship("LineupPlayer", back_populates="lineup", cascade="all, delete-orphan")
 
     __table_args__ = (
@@ -77,17 +69,30 @@ class LineupPlayer(Base):
     lineup = relationship("Lineup", back_populates="players")
 
 
-def init_db():
-    database_url = os.getenv("DATABASE_URL")
-    if not database_url:
-        raise SystemExit("DATABASE_URL not found in .env")
+class IngestionRun(Base):
+    __tablename__ = "ingestion_runs"
 
-    engine = create_engine(database_url)
-    Base.metadata.create_all(engine)
-    print("Tables created successfully:")
-    for table_name in Base.metadata.tables.keys():
-        print(f"  - {table_name}")
+    id = Column(Integer, primary_key=True)
+    season = Column(String(7), nullable=False)
+    started_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    finished_at = Column(DateTime(timezone=True))
+    status = Column(String(12), nullable=False, default="running")
+
+
+class TeamResult(Base):
+    __tablename__ = "ingestion_team_results"
+
+    run_id = Column(ForeignKey("ingestion_runs.id"), primary_key=True)
+    team_id = Column(ForeignKey("teams.id"), primary_key=True)
+    status = Column(String(12), nullable=False, default="pending")
+    attempts = Column(Integer, nullable=False, default=0)
+    rows_received = Column(Integer, nullable=False, default=0)
+    rows_written = Column(Integer, nullable=False, default=0)
+    error_message = Column(Text)
 
 
 if __name__ == "__main__":
-    init_db()
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config("alembic.ini"), "head")

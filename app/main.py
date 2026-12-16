@@ -10,7 +10,7 @@ from app.routes_players import router as players_router
 from app.routes_leaderboard import router as leaderboard_router
 
 app = FastAPI(
-    title="NBA Chemistry API",
+    title="NBA Synergy Stats API",
     description="League-wide 2-man lineup chemistry data",
     version="0.1.0",
 )
