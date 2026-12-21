@@ -150,7 +150,7 @@ export function TeamNetwork({ lineups, focusId, setFocusId }: Props) {
           graphData={graphData}
           width={dimensions.width}
           height={dimensions.height}
-          backgroundColor="#18181b"
+          backgroundColor="#15191f"
           onEngineStop={() => {
             if (!settled.current) {
               settled.current = true;
@@ -206,12 +206,12 @@ export function TeamNetwork({ lineups, focusId, setFocusId }: Props) {
             ctx.stroke();
 
             // Label background (helps with overlap readability)
-            ctx.font = `500 ${fontSize}px Inter, system-ui, sans-serif`;
+            ctx.font = `500 ${fontSize}px 'Inter Variable', system-ui, sans-serif`;
             const textWidth = ctx.measureText(label).width;
             const padding = 3 / globalScale;
             const labelY = node.y + radius + 4 / globalScale;
 
-            ctx.fillStyle = 'rgba(24, 24, 27, 0.85)';
+            ctx.fillStyle = 'rgba(21, 25, 31, 0.85)';
             ctx.fillRect(
               node.x - textWidth / 2 - padding,
               labelY - padding,

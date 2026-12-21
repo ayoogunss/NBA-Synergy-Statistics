@@ -1,3 +1,4 @@
+import { teamStyle } from '../teamStyle';
 import { LineupControls } from '../components/LineupControls';
 import { metricLabels, readFilters } from '../lineupFilters';
 import { PlayerPopup } from '../components/PlayerPopup';
@@ -13,7 +14,7 @@ import {
   YAxis,
   Cell,
 } from 'recharts';
-import { fetchTeamLineups, type LineupFilters } from '../api/client';
+import { teamLogoUrl, fetchTeamLineups, type LineupFilters } from '../api/client';
 import { lazy, Suspense, useState } from 'react';
 
 const TeamNetwork = lazy(() => import('../components/TeamNetwork').then(module => ({ default: module.TeamNetwork })));
@@ -51,28 +52,15 @@ function TeamDashboard({ id }: { id: number }) {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-zinc-800">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-5 flex flex-wrap items-center gap-3">
-          <Link to="/" className="text-sm text-zinc-500 hover:text-zinc-100 transition-colors">
-            ← Teams
-          </Link>
-          <span className="text-sm text-zinc-700">/</span>
-          <h1 className="text-base font-medium tracking-tight">
-            {team?.full_name ?? 'Team lineups'}
-          </h1>
-          <Link to={`/compare?a=${id}`} className="ml-auto text-sm text-sky-300 hover:underline">Compare</Link>
-          <Link to="/leaderboard" className="text-sm text-sky-300 hover:underline">Leaderboard →</Link>
-        </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto px-4 sm:px-8 py-10">
-        <div className="mb-8">
-          <p className="text-xs uppercase tracking-wider text-zinc-500 mb-2">2025-26 Season</p>
-          <h2 className="text-2xl font-medium tracking-tight">{team?.full_name ?? 'Team lineups'}</h2>
-          <p className="text-sm text-zinc-400 mt-1">
-            Net rating is the team's scoring margin per 100 possessions with both players on the floor.
-            Teammates and opponents also affect it. Graph position is for layout only.
-          </p>
+      <main className="wrap page">
+        <Link to="/" className="text-sm text-zinc-400 hover:text-white">← All teams</Link>
+        <div className="team-banner" style={teamStyle(team?.abbreviation ?? '')}>
+          {team && <img width="92" height="92" src={teamLogoUrl(team.id)} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
+          <div>
+            <p className="eyebrow">{team?.abbreviation} · 2025–26</p>
+            <h1>{team?.full_name ?? 'Team lineups'}</h1>
+          </div>
+          {team && <Link to={`/compare?a=${id}`} className="action">Compare duos →</Link>}
         </div>
 
         {/* Network Graph — the headline visualization */}
@@ -94,8 +82,13 @@ function TeamDashboard({ id }: { id: number }) {
                 </Suspense>
               ) : <p role="status" className="p-6">No pairs match. Lower the network minutes minimum.</p>}
           </div>
-          <p className="text-xs text-zinc-400 mt-3">The network shows the most-used pairs. Green indicates a positive rating, red a negative rating and gray zero or unavailable.
-            Thicker lines mean more shared minutes. Node size sums displayed pair minutes, which can overlap.</p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-300">
+            <span><span className="text-emerald-400">●</span> Positive net rating</span>
+            <span><span className="text-red-400">●</span> Negative net rating</span>
+            <span><span className="text-zinc-400">●</span> Zero or unavailable</span>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-zinc-400">Net rating is scoring margin per 100 possessions with both players on the floor.
+            Thicker lines mean more shared minutes. Node size sums displayed pair minutes, which can overlap. Position is for layout only.</p>
         </section>
 
         {/* Bar Chart — supporting view */}

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 
-from schema import Team, Lineup
+from schema import Team, Lineup, LineupPlayer
 from app.database import get_session
 
 router = APIRouter(prefix="/teams", tags=["teams"])
@@ -26,8 +26,16 @@ def list_teams(session: Session = Depends(get_session)):
 @router.get("/coverage")
 def coverage(season: str = "2025-26", session: Session = Depends(get_session)):
     """Report stored pair coverage, including seeded teams without any data."""
+    # Count a traded player once across all teams in the selected season.
+    player_count = (
+        select(func.count(LineupPlayer.player_id.distinct()))
+        .join(Lineup, Lineup.id == LineupPlayer.lineup_id)
+        .where(Lineup.season == season, Lineup.group_quantity == 2)
+        .correlate(None).scalar_subquery()
+    )
     rows = session.execute(
-        select(Team.abbreviation, func.count(Lineup.id), func.min(Lineup.fetched_at))
+        select(Team.abbreviation, func.count(Lineup.id).label("pairs"),
+               func.min(Lineup.fetched_at).label("oldest"), player_count.label("players"))
         .outerjoin(Lineup, (Team.id == Lineup.team_id) &
                    (Lineup.season == season) & (Lineup.group_quantity == 2))
         .group_by(Team.id)
@@ -35,11 +43,12 @@ def coverage(season: str = "2025-26", session: Session = Depends(get_session)):
     ).all()
     return {
         "season": season,
-        "teams_with_pairs": sum(count > 0 for _, count, _ in rows),
-        "pair_count": sum(count for _, count, _ in rows),
+        "teams_with_pairs": sum(row.pairs > 0 for row in rows),
+        "pair_count": sum(row.pairs for row in rows),
+        "player_count": rows[0].players if rows else 0,
         "teams": [
-            {"abbreviation": abbr, "pair_count": count, "oldest_fetch": oldest}
-            for abbr, count, oldest in rows
+            {"abbreviation": row.abbreviation, "pair_count": row.pairs, "oldest_fetch": row.oldest}
+            for row in rows
         ],
     }
 

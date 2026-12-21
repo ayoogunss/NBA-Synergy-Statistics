@@ -85,13 +85,7 @@ export function Leaderboard() {
 
   return (
     <>
-      <header className="border-b border-zinc-800">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-8">
-          <Link to="/" className="text-sm text-sky-300 hover:underline">← Teams</Link>
-          <span className="font-medium tracking-tight">NBA Synergy Stats</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+      <main className="wrap page">
         <p className="mb-2 text-xs uppercase tracking-wider text-zinc-400">{data?.filters.season ?? '2025-26'} regular season</p>
         <h1 className="text-2xl font-semibold tracking-tight">League leaderboard</h1>
         <p className="mb-7 mt-1 text-sm text-zinc-400">

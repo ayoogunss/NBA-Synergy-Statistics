@@ -2,8 +2,7 @@
 FastAPI app entry point. Wires up all the routers.
 """
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Request
 from app.routes_teams import router as teams_router
 from app.routes_lineups import router as lineups_router
 from app.routes_players import router as players_router
@@ -15,17 +14,10 @@ app = FastAPI(
     version="0.1.0",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Tighten this when you deploy publicly
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 @app.get("/")
-def root():
-    return {"status": "ok", "docs": "/docs"}
+def root(request: Request):
+    return {"status": "ok", "docs": request.scope.get("root_path", "") + "/docs"}
 
 
 app.include_router(teams_router)
