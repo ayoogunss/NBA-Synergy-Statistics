@@ -11,7 +11,7 @@ from schema import Team, TeamResult, IngestionRun
 from fetch_lineups import SEASON, download, validate, parse_player_ids, player_record, write_snapshot
 
 
-def refresh(engine, team_ids, season=SEASON, *, fetch=download, sleep=time.sleep, allow_shrink=False):
+def refresh(engine, team_ids, season=SEASON, *, fetch=download, sleep=time.sleep, allow_shrink=False, restore=None):
     if not team_ids:
         raise ValueError("No teams selected")
     with Session(engine) as db, db.begin():
@@ -23,27 +23,34 @@ def refresh(engine, team_ids, season=SEASON, *, fetch=download, sleep=time.sleep
 
     failures = 0
     for index, team_id in enumerate(team_ids):
-        if index:
+        if index and restore is None:
             sleep(5)
         received = 0
         key = (run_id, team_id)
         try:
-            for attempt in range(1, 4):
-                try:
-                    rows = fetch(team_id, season)
-                    received = len(rows)
-                    if not rows:
-                        raise ValueError("Empty NBA response")
-                    break
-                except Exception:
-                    if attempt == 3:
-                        raise
-                    sleep(10 * attempt)
+            attempt = 1
+            fetched_at = None
+            if restore is not None:
+                rows, roster, fetched_at = restore(team_id, season)
+                received = len(rows)
+            else:
+                for attempt in range(1, 4):
+                    try:
+                        rows = fetch(team_id, season)
+                        received = len(rows)
+                        if not rows:
+                            raise ValueError("Empty NBA response")
+                        break
+                    except Exception:
+                        if attempt == 3:
+                            raise
+                        sleep(10 * attempt)
             pairs = validate(rows)
-            ids = {pid for group in pairs for pid in parse_player_ids(group)}
-            roster = [player_record(pid) for pid in sorted(ids)]
+            if restore is None:
+                ids = {pid for group in pairs for pid in parse_player_ids(group)}
+                roster = [player_record(pid) for pid in sorted(ids)]
             with Session(engine) as db, db.begin():
-                write_snapshot(db, team_id, season, pairs, roster, allow_shrink)
+                write_snapshot(db, team_id, season, pairs, roster, allow_shrink, fetched_at=fetched_at)
                 result = db.get(TeamResult, key)
                 result.status = "completed"
                 result.attempts = attempt

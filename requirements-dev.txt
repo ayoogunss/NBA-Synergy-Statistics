@@ -1,2 +1,5 @@
 -r requirements.txt
 pytest==9.2.0
+
+-r requirements-s3.txt
+moto[s3]==5.2.7
