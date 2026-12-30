@@ -43,3 +43,13 @@ PostgreSQL computes these counts using window functions before the API narrows r
 The importer validates team snapshots, normalizes player IDs, records per-team outcomes and commits each successful team atomically. FastAPI exposes team, player, leaderboard and coverage routes. The GitHub Actions workflow runs migrations, PostgreSQL integration tests, frontend lint and the production build.
 
 [Supabase query plans, latency measurements and benchmark commands](docs/performance.md)
+
+## Optional S3 recovery
+
+`snapshots.py` saves a team's validated pairs and roster together. Restore reuses the importer's validation, missing-pair guard and per-team transaction. It never calls NBA Stats. Live ingestion and Render need no AWS configuration.
+
+**Local benchmark** — One timed replay with Boto3, Moto (simulated S3) and PostgreSQL 16 restored 5,700 synthetic pairs, 600 players and 11,400 memberships across 30 teams in **0.997 seconds**. The simulated import made 30 lineup downloader calls. Recovery made zero and skipped player lookups. The timer includes reads, validation and database writes inside test savepoints. It excludes setup, upload, network latency and durable commits. Live AWS timing and real NBA traffic savings remain unverified.
+
+To reproduce, follow [local test setup](docs/refresh.md) with a dedicated empty migrated test database, install `requirements-dev.txt` and run `python -m pytest -qs tests/test_snapshots.py::test_league_recovery`. No AWS account is needed.
+
+For private storage, see [permissions, pricing and setup](docs/s3.md). Use synthetic data until you confirm storage rights.
