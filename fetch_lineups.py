@@ -66,7 +66,7 @@ def player_record(pid):
     return dict(id=pid, full_name=name, display_name=f"{first[0]}. {rest}" if rest else first)
 
 
-def write_snapshot(session, team_id, season, pairs, roster, allow_shrink=False):
+def write_snapshot(session, team_id, season, pairs, roster, allow_shrink=False, *, fetched_at=None):
     session.execute(select(Team.id).where(Team.id == team_id).with_for_update()).scalar_one()
     scope = (Lineup.team_id == team_id, Lineup.season == season, Lineup.group_quantity == 2)
     previous = set(session.scalars(select(Lineup.group_id).where(*scope)))
@@ -78,12 +78,13 @@ def write_snapshot(session, team_id, season, pairs, roster, allow_shrink=False):
     stale = previous - pairs.keys()
     if stale:
         session.execute(delete(Lineup).where(*scope, Lineup.group_id.in_(stale)))
+    timestamp = {} if fetched_at is None else {"fetched_at": fetched_at}
     stmt = insert(Lineup).values([
-        dict(team_id=team_id, season=season, group_quantity=2, **pair)
+        dict(team_id=team_id, season=season, group_quantity=2, **timestamp, **pair)
         for pair in pairs.values()
     ])
     updates = {k: stmt.excluded[k] for k in next(iter(pairs.values())) if k != "group_id"}
-    updates["fetched_at"] = func.now()
+    updates["fetched_at"] = stmt.excluded.fetched_at
     saved = session.execute(stmt.on_conflict_do_update(
         constraint="uq_lineup", set_=updates
     ).returning(Lineup.id, Lineup.group_id)).all()
