@@ -48,8 +48,23 @@ The importer validates team snapshots, normalizes player IDs, records per-team o
 
 `snapshots.py` saves a team's validated pairs and roster together. Restore reuses the importer's validation, missing-pair guard and per-team transaction. It never calls NBA Stats. Live ingestion and Render need no AWS configuration.
 
-**Local benchmark** — One timed replay with Boto3, Moto (simulated S3) and PostgreSQL 16 restored 5,700 synthetic pairs, 600 players and 11,400 memberships across 30 teams in **0.997 seconds**. The simulated import made 30 lineup downloader calls. Recovery made zero and skipped player lookups. The timer includes reads, validation and database writes inside test savepoints. It excludes setup, upload, network latency and durable commits. Live AWS timing and real NBA traffic savings remain unverified.
+### Recovery benchmark
 
-To reproduce, follow [local test setup](docs/refresh.md) with a dedicated empty migrated test database, install `requirements-dev.txt` and run `python -m pytest -qs tests/test_snapshots.py::test_league_recovery`. No AWS account is needed.
+In one live Amazon S3 run (2026-12-31 UTC, us-east-1), Boto3 restored **5,700 synthetic player pairs across 30 teams in 3.253 seconds** with **zero NBA API requests**. The source contained 20 synthetic players and all 190 distinct pairs per team. The 30 JSON objects totaled 942,561 bytes.
 
-For private storage, see [permissions, pricing and setup](docs/s3.md). Use synthetic data until you confirm storage rights.
+| Check | Result |
+|---|---|
+| S3 reads | 30 GetObject calls |
+| PostgreSQL 16 | 30 teams committed, 600 players, 11,400 pair memberships |
+| Data integrity | All 30 re-exported snapshots matched the originals byte for byte |
+| First object | SSE-S3 confirmed, anonymous read denied (403), identical re-upload returned unchanged |
+
+The timer covered the restore call with an existing S3 client and a separate local database seeded only with teams. It included network reads, validation, per-team commits and run tracking. Setup, upload and final comparisons were outside the timer. This is a single measurement, not a latency guarantee.
+
+The simulated import called the lineup downloader 30 times. Restore skipped all 30 calls and player lookups. No requests were sent to NBA Stats in either phase, so the comparison measures skipped downloader calls.
+
+### Setup and testing
+
+For the offline test, follow [local test setup](docs/refresh.md) with a dedicated empty migrated test database, install `requirements-dev.txt` and run `python -m pytest -qs tests/test_snapshots.py::test_league_recovery`. One local Moto run took 0.997 seconds using test savepoints. This test needs no AWS account.
+
+For live use, follow [private bucket and IAM setup](docs/s3.md). Archive authorized data from one local database and restore into a separate seeded database using the same season and UTC archive date. Use synthetic data until you confirm storage rights.
